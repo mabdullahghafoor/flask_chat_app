@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="content">
+    <div class="username-box" style="text-align:center;">
+        <h2>Welcome to <span style="color:#ffb84d;">Flask Chat</span> 💬</h2>
+        <p>Connect, chat, and enjoy real-time messaging with everyone!</p>
+        <a href="{{ url_for('chat.join') }}">
+            <button>Start Chatting 🚀</button>
+        </a>
+    </div>
+</div>
+{% endblock %}

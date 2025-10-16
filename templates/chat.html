@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Chat Room{% endblock %}
+{% block content %}
+<div class="container mx-auto max-w-2xl">
+  <h2 class="text-2xl font-bold mb-4 text-center text-indigo-600">
+    👋 Welcome, {{ username }}
+  </h2>
+
+  <!-- Chat Box -->
+  <div id="chat-box" class="border border-gray-300 rounded-2xl p-4 h-96 overflow-y-auto bg-gray-50 shadow-inner">
+    {% for message in messages %}
+      <div class="message {% if message.username == username %}self{% else %}other{% endif %}">
+        <div class="bubble">
+          <strong>{{ message.username }}</strong><br>
+          {{ message.content }}
+        </div>
+        <div class="timestamp">{{ message.timestamp.strftime("%H:%M") }}</div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Typing Indicator -->
+  <div id="typing-indicator" class="text-gray-500 italic h-5 mt-1"></div>
+
+  <!-- Input Area -->
+  <div class="mt-4 flex items-center gap-3 bg-white px-3 py-2 rounded-full shadow-lg border border-gray-200">
+    <input id="message" 
+           type="text" 
+           placeholder="Type a message..." 
+           class="flex-grow border-0 rounded-full px-4 py-2 text-gray-800 bg-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-400 transition-all"
+           autofocus
+           oninput="notifyTyping()"
+           onkeypress="checkEnter(event)">
+    <button onclick="sendMessage()" 
+            class="bg-indigo-500 hover:bg-indigo-600 text-white px-5 py-2 rounded-full shadow transition-all">
+      ➤
+    </button>
+  </div>
+</div>
+
+<script>
+  var socket = io();
+  var typingTimeout;
+
+  function sendMessage() {
+      const msgInput = document.getElementById('message');
+      const msg = msgInput.value.trim();
+      if (msg) {
+          socket.emit('send_message', msg);
+          msgInput.value = '';
+      }
+  }
+
+  function checkEnter(event) {
+      if (event.key === "Enter") {
+          event.preventDefault();
+          sendMessage();
+      }
+  }
+
+  function notifyTyping() {
+      socket.emit('typing', {});
+  }
+
+  socket.on('receive_message', function(data) {
+      const chatBox = document.getElementById('chat-box');
+      const div = document.createElement('div');
+      div.className = "message " + (data.username === "{{ username }}" ? "self" : "other");
+      div.innerHTML = `
+          <div class="bubble">
+              <strong>${data.username}</strong><br>${data.content}
+          </div>
+          <div class="timestamp">${data.timestamp}</div>`;
+      chatBox.appendChild(div);
+      chatBox.scrollTo({ top: chatBox.scrollHeight, behavior: 'smooth' });
+  });
+
+  socket.on('show_typing', function(data) {
+      const typingDiv = document.getElementById('typing-indicator');
+      typingDiv.textContent = data.username + ' is typing...';
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => { typingDiv.textContent = ''; }, 2000);
+  });
+</script>
+
+<style>
+  body {
+      background-color: #f3f4f6;
+  }
+
+  .message {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 10px;
+      animation: fadeIn 0.3s ease-in-out;
+  }
+
+  .message .bubble {
+      padding: 10px 14px;
+      border-radius: 16px;
+      display: inline-block;
+      max-width: 75%;
+      word-wrap: break-word;
+      color: #111827;
+      line-height: 1.4;
+  }
+
+  .message.self {
+      align-items: flex-end;
+  }
+
+  .message.self .bubble {
+      background-color: #c7f9cc;
+      border-top-right-radius: 4px;
+  }
+
+  .message.other .bubble {
+      background-color: #dbeafe;
+      border-top-left-radius: 4px;
+  }
+
+  /* 🔹 Timestamp Fix - now dark and visible */
+  .timestamp {
+      font-size: 11px;
+      color: #1f2937; /* Dark gray for better visibility */
+      margin-top: 3px;
+  }
+
+  @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+{% endblock %}
